@@ -54,7 +54,7 @@ class Port:
     def read(self):
         data = self.stream.read(FRAME, exception_on_overflow=False)
         pcm = np.frombuffer(data, dtype=np.int16)
-        return pcm[:: self.channels] if self.channels > 1 else pcm
+        return pcm.reshape(-1, self.channels).mean(axis=1).astype(np.int16) if self.channels > 1 else pcm
 
     def write(self, pcm_bytes):
         if self.channels > 1:
@@ -112,7 +112,7 @@ class AudioIO:
             try:
                 pa = self._get_pa()
                 idx, maxch = self.find(output)
-                for ch in [c for c in (1, 2) if c <= maxch]:
+                for ch in [c for c in (2, 1) if c <= maxch]:
                     try:
                         kwargs = dict(format=pyaudio.paInt16, channels=ch, rate=RATE,
                                       frames_per_buffer=FRAME)
