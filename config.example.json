@@ -1,0 +1,21 @@
+{
+  "zello_url": "wss://zello.io/ws",
+  "issuer": "YOUR_ZELLO_ISSUER_FROM_DEVELOPER_CONSOLE",
+  "private_key_path": "private.pem",
+  "username": "your_zello_username",
+  "password": "your_zello_password",
+  "channel": "Your Channel Name",
+
+  "audio_device_name": "AIOC",
+  "serial_port": "/dev/ttyACM0",
+  "web_host": "0.0.0.0",
+  "web_port": 5000,
+  "ptt_lead_ms": 150,
+
+  "vox_threshold": 30,
+  "hang_time": 1.0,
+  "tx_tail_ms": 300,
+  "max_tx_seconds": 180,
+  "rx_gain": 1.0,
+  "tx_gain": 1.0
+}

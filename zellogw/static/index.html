@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Zello AIOC Gateway</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#272b35; --fg:#e6e8ee; --dim:#8a91a0;
+          --ok:#2ecc71; --warn:#f5a623; --bad:#ff4d4f; --tx:#ff6b35; --rx:#3498db; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui,sans-serif;
+         padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .wrap { max-width:760px; margin:0 auto; display:grid; gap:12px; }
+  h1 { font-size:18px; margin:0 0 2px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 10px; }
+  .badges { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .badge { background:#12151b; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .badge .l { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+  .badge .v { font-size:16px; font-weight:600; margin-top:2px; word-break:break-word; }
+  .badge.ok { border-color:var(--ok); } .badge.ok .v { color:var(--ok); }
+  .badge.warn { border-color:var(--warn); } .badge.warn .v { color:var(--warn); }
+  .badge.bad { border-color:var(--bad); } .badge.bad .v { color:var(--bad); }
+  .badge.tx { border-color:var(--tx); background:#2a1a12; } .badge.tx .v { color:var(--tx); }
+  .badge.rx { border-color:var(--rx); background:#12202c; } .badge.rx .v { color:var(--rx); }
+  .meter { position:relative; height:28px; background:#0b0d11; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .meter .bar { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,var(--ok),var(--warn) 70%,var(--bad)); transition:width .08s linear; }
+  .meter .bar.muted { filter:grayscale(1) brightness(.6); }
+  .meter .mark { position:absolute; top:-2px; bottom:-2px; width:3px; background:#fff; box-shadow:0 0 6px #fff; left:0; }
+  .meterinfo { display:flex; justify-content:space-between; color:var(--dim); font-size:12px; margin-top:6px; }
+  .ctl { margin:12px 0; }
+  .ctl .row { display:flex; justify-content:space-between; font-size:14px; }
+  .ctl .row b { font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; height:34px; accent-color:var(--rx); }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { font:inherit; font-weight:700; color:#fff; border:0; border-radius:10px; padding:16px 10px; background:#2b3140; min-height:52px; }
+  button.ptt.on { background:var(--tx); }
+  button.estop { background:var(--bad); }
+  button:active { filter:brightness(1.2); }
+  #log { height:300px; overflow-y:auto; font:12.5px/1.45 ui-monospace,Menlo,monospace; background:#0b0d11; border-radius:8px; padding:8px; }
+  #log div { padding:1px 0; border-bottom:1px solid #14171d; }
+  #log .t { color:var(--dim); } .k-timeout { color:var(--bad); font-weight:700; }
+  .k-error { color:var(--bad); } .k-squelch { color:var(--warn); } .k-connection { color:var(--rx); }
+  .k-tx { color:var(--tx); } .k-rx { color:var(--ok); }
+  #err { color:var(--bad); font-size:13px; min-height:1em; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Zello AIOC Gateway</h1>
+
+  <div class="card">
+    <h2>Status</h2>
+    <div class="badges">
+      <div class="badge" id="b-zello"><div class="l">Zello</div><div class="v">&hellip;</div></div>
+      <div class="badge" id="b-speaker"><div class="l">Zello speaker</div><div class="v">&mdash;</div></div>
+      <div class="badge" id="b-tx"><div class="l">TX &middot; keying radio</div><div class="v">Idle</div></div>
+      <div class="badge" id="b-rx"><div class="l">RX &middot; sending to Zello</div><div class="v">Idle</div></div>
+      <div class="badge" id="b-in"><div class="l">AIOC audio in</div><div class="v">&hellip;</div></div>
+      <div class="badge" id="b-vox"><div class="l">VOX</div><div class="v">&hellip;</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Incoming audio level</h2>
+    <div class="meter"><div class="bar" id="bar"></div><div class="mark" id="mark"></div></div>
+    <div class="meterinfo"><span>Level <b id="lvl">0</b>%</span><span>Threshold <b id="thr">0</b>% (white marker)</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Controls</h2>
+    <div id="sliders"></div>
+    <div class="btns">
+      <button class="ptt" id="ptt">Test PTT</button>
+      <button class="estop" id="estop">EMERGENCY STOP</button>
+    </div>
+    <div id="err"></div>
+  </div>
+
+  <div class="card">
+    <h2>Activity log</h2>
+    <div id="log"></div>
+  </div>
+</div>
+
+<script>
+const SLIDERS = [
+  ["vox_threshold","VOX / Squelch threshold",0,100,1,v=>v.toFixed(0)+" %"],
+  ["hang_time","Hang time",0.1,10,0.1,v=>v.toFixed(1)+" s"],
+  ["tx_tail_ms","TX tail delay",0,3000,50,v=>v.toFixed(0)+" ms"],
+  ["max_tx_seconds","Time-out timer (max TX)",10,300,5,v=>v.toFixed(0)+" s"],
+  ["rx_gain","RX audio gain (radio \u2192 Zello)",0,4,0.05,v=>v.toFixed(2)+"\u00d7"],
+  ["tx_gain","TX audio gain (Zello \u2192 radio)",0,4,0.05,v=>v.toFixed(2)+"\u00d7"],
+];
+const $ = id => document.getElementById(id);
+const inputs = {}, labels = {};
+let cfg = {}, since = 0, pttOn = false;
+
+for (const [key,label,min,max,step,fmt] of SLIDERS) {
+  const d = document.createElement("div"); d.className = "ctl";
+  d.innerHTML = `<div class="row"><span>${label}</span><b id="v-${key}"></b></div>
+                 <input type="range" id="s-${key}" min="${min}" max="${max}" step="${step}">`;
+  $("sliders").appendChild(d);
+  const el = d.querySelector("input"); inputs[key] = el; labels[key] = [d.querySelector("b"), fmt];
+  let timer = null;
+  el.addEventListener("input", () => {
+    const v = parseFloat(el.value); cfg[key] = v; render(key);
+    if (key === "vox_threshold") placeMarker();
+    clearTimeout(timer);
+    timer = setTimeout(() => post("/api/config", {[key]: v}), 120);
+  });
+}
+function render(key){ const [b,f]=labels[key]; b.textContent=f(parseFloat(inputs[key].value)); }
+function placeMarker(){ $("mark").style.left = `calc(${cfg.vox_threshold||0}% - 1px)`; $("thr").textContent = (cfg.vox_threshold||0).toFixed(0); }
+
+async function post(url, body) {
+  try {
+    const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body||{})});
+    const j = await r.json(); $("err").textContent = j.error || ""; return j;
+  } catch(e) { $("err").textContent = "Connection to gateway lost"; }
+}
+function badge(id, cls, text, label) {
+  const el = $(id); el.className = "badge " + cls; el.querySelector(".v").textContent = text;
+}
+function fmtTime(ts){ return new Date(ts*1000).toLocaleTimeString([], {hour12:false}); }
+function addLog(e) {
+  const box = $("log"), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const d = document.createElement("div"); d.className = "k-" + e.kind;
+  d.innerHTML = `<span class="t"></span> <span class="m"></span>`;
+  d.querySelector(".t").textContent = fmtTime(e.t); d.querySelector(".m").textContent = e.msg;
+  box.appendChild(d); while (box.children.length > 300) box.firstChild.remove();
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/status?since=" + since, {cache:"no-store"});
+    const s = await r.json();
+    const z = s.zello;
+    badge("b-zello", z.status==="connected"?"ok":z.status==="connecting"?"warn":"bad",
+          z.status.toUpperCase() + (z.detail ? " \u2014 " + z.detail : ""));
+    badge("b-speaker", s.speaker?"rx":"", s.speaker || "\u2014");
+    badge("b-tx", s.tx_active?"tx":"", s.tx_active ? (s.tx_kind==="manual"?"TEST PTT ":"KEYED ") + s.tx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
+    badge("b-rx", s.rx_active?"rx":"", s.rx_active ? "LIVE " + s.rx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
+    badge("b-in", s.audio_in_ok===true?"ok":s.audio_in_ok===false?"bad":"warn", s.audio_in_ok===true?"OK":s.audio_in_ok===false?"NOT FOUND":"\u2026");
+    badge("b-vox", s.vox_muted?"warn":"ok", s.vox_muted?"MUTED (TX / tail / cooldown)":"Armed");
+    $("bar").style.width = s.level + "%"; $("bar").classList.toggle("muted", s.vox_muted);
+    $("lvl").textContent = s.level.toFixed(0);
+    for (const [key] of SLIDERS) {
+      if (document.activeElement !== inputs[key] && s.cfg[key] !== undefined) {
+        cfg[key] = s.cfg[key]; inputs[key].value = s.cfg[key]; render(key);
+      }
+    }
+    placeMarker();
+    pttOn = s.tx_active && s.tx_kind === "manual";
+    $("ptt").classList.toggle("on", pttOn);
+    $("ptt").textContent = pttOn ? "Test PTT: ON (tap to release)" : "Test PTT";
+    s.log.forEach(addLog); since = s.log_id;
+  } catch(e) {
+    badge("b-zello", "bad", "GATEWAY UNREACHABLE");
+  }
+  setTimeout(poll, 150);
+}
+
+$("ptt").onclick = () => post("/api/ptt", {on: !pttOn});
+$("estop").onclick = () => post("/api/estop");
+poll();
+</script>
+</body>
+</html>
