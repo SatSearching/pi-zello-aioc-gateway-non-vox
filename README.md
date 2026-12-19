@@ -1,6 +1,6 @@
 # Pi Zello AIOC Gateway
 
-Bridges a free Zello channel to a Baofeng UV-5R through an AIOC USB interface on a Raspberry Pi 5, with a built-in mobile-friendly dark dashboard on port 5000.
+Bridges a free Zello channel to a Baofeng UV-5R (or other radio) through an AIOC USB interface on a Raspberry Pi 5, with a built-in mobile-friendly dark dashboard on port 5000.
 
 - **Radio → Zello**: VOX/squelch on the AIOC mic input starts a Zello stream; it stops after the hang time.
 - **Zello → Radio**: opens `/dev/ttyACM0`, sets `dtr=True, rts=False` (AIOC PTT), plays audio to the AIOC speaker, then drops DTR in a `finally` block.
