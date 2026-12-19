@@ -6,7 +6,7 @@
   "password": "your_zello_password",
   "channel": "Your Channel Name",
 
-  "audio_device_name": "AIOC",
+  "audio_device_name": "All-In-One-Cable",
   "serial_port": "/dev/ttyACM0",
   "web_host": "0.0.0.0",
   "web_port": 5000,
