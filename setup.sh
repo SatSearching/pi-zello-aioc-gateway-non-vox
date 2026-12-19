@@ -28,6 +28,8 @@ sed -e "s|@USER@|$RUN_USER|g" -e "s|@INSTALL_DIR@|$INSTALL_DIR|g" \
     "$INSTALL_DIR/zello-gateway.service" | sudo tee /etc/systemd/system/zello-gateway.service >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable zello-gateway.service
+amixer -c 2 sset 'AIOC Audio Out Volume' 100% unmute 2>/dev/null || true
+sudo alsactl store 2>/dev/null || true
 
 cat <<EOF
 
