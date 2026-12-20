@@ -14,26 +14,44 @@ Bridges a free Zello channel to a Baofeng UV-5R (or other radio) through an AIOC
 - Before first use, connect the AIOC to a PC in Chrome/Edge, open [aioc-util.tf3hr.net](https://tf3hr.net), set **TX Boost** to **On**, click **Apply**, and click **Store** to save it permanently to the AIOC's flash memory (otherwise Zello-to-radio TX audio will be very quiet).
 - Ensure the two-prong K1 plug is seated completely flush against the Baofeng UV-5R casing (secure with a small band/strap so the USB cable weight does not pull it loose).
 
-
 ## Install
 
+### Option A: Clone via Git
 ```bash
 git clone https://github.com/SatSearching/pi-zello-aioc-gateway-non-vox.git
 cd pi-zello-aioc-gateway-non-vox
 ./setup.sh
 ```
 
-Then copy your Zello developer `private.pem` into the project directory, edit `config.json` (`issuer`, `username`, `password`, `channel`) and run `sudo systemctl start zello-gateway`. It auto-starts on boot; the gateway and dashboard are one process. Open `http://<pi-ip>:5000`.
+### Option B: Clean Install from ZIP (files on Desktop)
+```bash
+unzip ~/Desktop/pi-zello-aioc-gateway-non-vox-main.zip -d ~
+cd ~/pi-zello-aioc-gateway-non-vox-main
+chmod +x setup.sh
+./setup.sh
+```
 
-Manual run: `.venv/bin/python -m zellogw -c config.json`.
+### Credentials & Startup
+1. Copy your Zello developer `private.pem` into the project directory and lock permissions:
+   ```bash
+   cp ~/Desktop/private.pem .
+   chmod 600 private.pem
+   ```
+2. Edit `config.json` (`issuer`, `username`, `password`, `channel`).
+3. Start the gateway (it auto-starts on boot; the gateway and dashboard are one process):
+   ```bash
+   sudo systemctl start zello-gateway
+   ```
+   *(Manual run: `.venv/bin/python -m zellogw -c config.json`)*
+4. Open `http://<pi-ip>:5000` in your browser.
 
 ## Dashboard
 
-Status badges (Zello connection, TX keying radio, RX sending to Zello, current speaker, live timers), live level meter with threshold marker, sliders (VOX threshold, hang time, TX tail, time-out, RX/TX gain), **Test PTT**, **Emergency Stop**, and a live activity log. Slider changes apply instantly and are saved to `config.json`.
+Status badges (Zello connection, TX keying radio, RX sending to Zello, current speaker, live timers), live level meter with threshold marker, sliders (VOX/Non-VOX threshold, hang time, TX tail, time-out, RX/TX gain), **Auto-Calibrate**, **Test PTT**, **Emergency Stop**, and a live activity log. Slider changes apply instantly and are saved to `config.json`.
 
 Notes:
-- "RX gain" scales radio → Zello audio; "TX gain" scales Zello → radio audio. The VOX level is measured before RX gain. The meter maps −60…0 dBFS to 0–100 %.
-- Tuning: set the threshold just above the noise floor shown on the meter with squelch closed.
+- "RX gain" scales radio → Zello audio; "TX gain" scales Zello → radio audio. The VOX/Non-VOX level is measured before RX gain. The meter maps −60…0 dBFS to 0–100 %.
+- Tuning: set the threshold just above the noise floor shown on the meter with squelch closed (or use **Auto-Calibrate** in Non-VOX mode).
 - The dashboard has no authentication - keep it on a trusted LAN (or set `web_host` to `127.0.0.1` behind a reverse proxy/VPN). Credentials are never exposed through the API.
 - On Raspberry Pi OS Desktop, PipeWire may hold the AIOC sound card; if opening fails, use Lite or exclude the AIOC from PipeWire/WirePlumber.
 - Keep `config.json` and `private.pem` private (they are git-ignored).
@@ -43,7 +61,6 @@ Notes:
 Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The UV-5R mutes its audio amp when squelch is closed (digital silence) and outputs broadband FM hiss when squelch opens, even in pauses between words. Non-VOX mode measures the RMS level above ~3.5 kHz of each 20 ms frame (before RX gain) rather than voice amplitude.
 
 - Tick **Non-VOX Mode (Carrier Squelch)** on the dashboard (saved as `non_vox_enabled` in `config.json`; default `false`). The meter then shows the HF level in dBFS and the white marker shows `non_vox_threshold_db`.
+- Click **Auto-Calibrate** while the UV-5R squelch is closed (idle) to sample 3 seconds of background noise and set `non_vox_threshold_db` 6 dB above the idle floor.
 - Opens after 2 consecutive frames (~40 ms) above the threshold; stays open until the level falls 3.5 dB below it for longer than the Non-VOX hang time (`non_vox_hang_ms`, default 250 ms).
 - The TX tail lockout, Emergency Stop and time-out timer apply exactly as in VOX mode.
-
-**Tuning**: with the radio idle and squelch closed, press **Auto-Calibrate (Idle Squelch)**. It samples 3 s and sets the threshold ~6 dB above the idle HF floor. Then key another radio and check the meter rises above the marker. Adjust the *Non-VOX threshold* slider manually if needed (default -52 dB); raise it if it triggers on noise, lower it if the start of transmissions is missed. If your radio's squelch level is set so that it sometimes chatters, increase the hang time.
