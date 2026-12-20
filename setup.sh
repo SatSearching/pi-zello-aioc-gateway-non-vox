@@ -31,6 +31,25 @@ sudo systemctl enable zello-gateway.service
 amixer -c 2 sset 'AIOC Audio Out Volume' 100% unmute 2>/dev/null || true
 sudo alsactl store 2>/dev/null || true
 
+echo "==> Configuring WirePlumber to ignore AIOC (prevents Desktop ALSA capture freeze)"
+RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"
+sudo -u "$RUN_USER" mkdir -p "$RUN_HOME/.config/wireplumber/wireplumber.conf.d"
+sudo -u "$RUN_USER" tee "$RUN_HOME/.config/wireplumber/wireplumber.conf.d/99-ignore-aioc.conf" >/dev/null <<'WP'
+monitor.alsa.rules = [
+  {
+    matches = [
+      { device.vendor.id = "0x1209", device.product.id = "0x7388" }
+    ]
+    actions = {
+      update-props = {
+        device.disabled = true
+      }
+    }
+  }
+]
+WP
+
+
 cat <<EOF
 
 Setup complete.
