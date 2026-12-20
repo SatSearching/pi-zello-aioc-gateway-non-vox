@@ -11,7 +11,7 @@ SupplementaryGroups=dialout audio
 WorkingDirectory=@INSTALL_DIR@
 ExecStart=@INSTALL_DIR@/.venv/bin/python -m zellogw --config @INSTALL_DIR@/config.json
 Restart=always
-RestartSec=5
+RestartSec=1
 # Gives the gateway time to drop DTR (unkey PTT) on shutdown
 TimeoutStopSec=10
 
