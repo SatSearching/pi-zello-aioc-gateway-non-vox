@@ -25,7 +25,7 @@ def level_pct(pcm):
     return max(0.0, min(100.0, (db + 60.0) / 60.0 * 100.0))
 
 
-HF_CUTOFF_HZ = 3500.0
+HF_CUTOFF_HZ = 100.0
 HF_FLOOR_DB = -90.0
 _HANN = {}
 
@@ -136,7 +136,7 @@ class AudioIO:
             try:
                 pa = self._get_pa()
                 idx, maxch = self.find(output)
-                for ch in [c for c in (2, 1) if c <= maxch]:
+                for ch in [c for c in (1, 2) if c <= maxch]:
                     try:
                         kwargs = dict(format=pyaudio.paInt16, channels=ch, rate=RATE,
                                       frames_per_buffer=FRAME)
