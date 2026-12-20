@@ -25,6 +25,30 @@ def level_pct(pcm):
     return max(0.0, min(100.0, (db + 60.0) / 60.0 * 100.0))
 
 
+HF_CUTOFF_HZ = 3500.0
+HF_FLOOR_DB = -90.0
+_HANN = {}
+
+
+def hf_level_db(pcm):
+    """RMS level (dBFS) of the audio above ~3.5 kHz, i.e. FM discriminator hiss.
+
+    A closed UV-5R squelch mutes the amp (digital silence); an open one passes
+    broadband hiss even between words, so this tracks carrier, not voice.
+    """
+    n = pcm.size
+    if n == 0:
+        return HF_FLOOR_DB
+    w = _HANN.get(n)
+    if w is None:
+        w = _HANN[n] = np.hanning(n)
+    spec = np.abs(np.fft.rfft(pcm.astype(np.float64) * w)) ** 2
+    k0 = int(HF_CUTOFF_HZ * n / RATE)
+    ms = 2.0 * float(spec[k0:].sum()) / (n * float(np.sum(w * w)))
+    rms = math.sqrt(ms)
+    return max(HF_FLOOR_DB, 20 * math.log10(max(rms, 1.0) / 32768.0))
+
+
 def apply_gain(pcm, gain):
     if gain == 1.0:
         return pcm

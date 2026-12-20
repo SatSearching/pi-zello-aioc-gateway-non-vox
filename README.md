@@ -4,6 +4,7 @@ Bridges a free Zello channel to a Baofeng UV-5R (or other radio) through an AIOC
 
 - **Radio → Zello**: VOX/squelch on the AIOC mic input starts a Zello stream; it stops after the hang time.
 - **Zello → Radio**: opens `/dev/ttyACM0`, sets `dtr=True, rts=False` (AIOC PTT), plays audio to the AIOC speaker, then drops DTR in a `finally` block.
+- **Non-VOX mode (optional)**: tick *Non-VOX Mode (Carrier Squelch)* in the dashboard to detect the radio's open squelch from high-frequency hiss instead of voice level (see below). VOX behaviour is unchanged when it is unticked.
 - **Anti-feedback**: VOX is muted while keyed plus a configurable TX tail (default 300 ms).
 - **Time-out timer**: 10–300 s (default 180) for both directions; on expiry PTT/stream is stopped, a 3 s cooldown applies and an alert is logged.
 - AIOC audio device is found **by name** (`audio_device_name`, default `AIOC`) on every open, so card numbers changing is harmless.
@@ -36,3 +37,13 @@ Notes:
 - The dashboard has no authentication - keep it on a trusted LAN (or set `web_host` to `127.0.0.1` behind a reverse proxy/VPN). Credentials are never exposed through the API.
 - On Raspberry Pi OS Desktop, PipeWire may hold the AIOC sound card; if opening fails, use Lite or exclude the AIOC from PipeWire/WirePlumber.
 - Keep `config.json` and `private.pem` private (they are git-ignored).
+
+## Non-VOX mode (carrier squelch)
+
+Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The UV-5R mutes its audio amp when squelch is closed (digital silence) and outputs broadband FM hiss when squelch opens, even in pauses between words. Non-VOX mode measures the RMS level above ~3.5 kHz of each 20 ms frame (before RX gain) rather than voice amplitude.
+
+- Tick **Non-VOX Mode (Carrier Squelch)** on the dashboard (saved as `non_vox_enabled` in `config.json`; default `false`). The meter then shows the HF level in dBFS and the white marker shows `non_vox_threshold_db`.
+- Opens after 2 consecutive frames (~40 ms) above the threshold; stays open until the level falls 3.5 dB below it for longer than the Non-VOX hang time (`non_vox_hang_ms`, default 250 ms).
+- The TX tail lockout, Emergency Stop and time-out timer apply exactly as in VOX mode.
+
+**Tuning**: with the radio idle and squelch closed, press **Auto-Calibrate (Idle Squelch)**. It samples 3 s and sets the threshold ~6 dB above the idle HF floor. Then key another radio and check the meter rises above the marker. Adjust the *Non-VOX threshold* slider manually if needed (default -52 dB); raise it if it triggers on noise, lower it if the start of transmissions is missed. If your radio's squelch level is set so that it sometimes chatters, increase the hang time.

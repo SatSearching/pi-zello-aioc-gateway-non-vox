@@ -4,7 +4,7 @@ import threading
 import time
 from collections import deque
 
-from .audio import (AudioIO, apply_gain, level_pct, to_zello_rate)
+from .audio import (AudioIO, apply_gain, hf_level_db, level_pct, to_zello_rate)
 from .ptt import Ptt
 from .zello import ZelloClient
 
@@ -13,6 +13,11 @@ log = logging.getLogger("zellogw.engine")
 COOLDOWN = 3.0        # seconds after a timeout / emergency stop
 ATTACK_FRAMES = 2     # consecutive loud 20 ms frames needed to open the squelch
 PREROLL_FRAMES = 4
+NON_VOX_HYST_DB = 3.5      # hold-open threshold sits this far below the trigger
+NON_VOX_METER_MIN = -90.0  # meter scale for HF level: -90..-20 dBFS -> 0..100 %
+NON_VOX_METER_MAX = -20.0
+CALIBRATE_SECONDS = 3.0
+CALIBRATE_MARGIN_DB = 6.0
 STALL_SECONDS = 2.0   # end playback if Zello audio stops arriving
 
 
@@ -42,6 +47,9 @@ class Engine:
         self.rx_start = 0.0
         self.rx_abort = False
         self.level = 0.0
+        self.hf_db = -90.0
+        self._calibrating_until = 0.0
+        self._cal_samples = []
         self.speaker = ""
         self._speaker_sid = None
         self.cur_sid = None
@@ -94,6 +102,8 @@ class Engine:
                 "rx_elapsed": round(now - self.rx_start, 1) if self.rx_active else 0,
                 "speaker": self.speaker,
                 "level": round(self.level, 1),
+                "hf_db": round(self.hf_db, 1),
+                "calibrating": now < self._calibrating_until,
                 "vox_muted": self._rx_locked(now),
                 "audio_in_ok": self.audio_in_ok,
                 "audio_out_ok": self.audio_out_ok,
@@ -101,6 +111,30 @@ class Engine:
                 "log": [e for e in self._logs if e["id"] > since],
                 "log_id": self._log_id,
             }
+
+    def start_calibration(self):
+        now = time.monotonic()
+        with self.lock:
+            if self.rx_active or self._rx_locked(now):
+                return False, "Radio busy - calibrate while the squelch is closed and idle"
+            if self.audio_in_ok is not True:
+                return False, "AIOC audio input not available"
+            self._cal_samples = []
+            self._calibrating_until = now + CALIBRATE_SECONDS
+        self.log("info", f"Calibrating Non-VOX threshold - sampling {CALIBRATE_SECONDS:.0f}s of idle audio")
+        return True, ""
+
+    def _finish_calibration(self):
+        samples = sorted(self._cal_samples)
+        self._cal_samples = []
+        self._calibrating_until = 0.0
+        if not samples:
+            return
+        floor = samples[int(len(samples) * 0.95)]
+        thr = floor + CALIBRATE_MARGIN_DB
+        applied = self.cfg.update({"non_vox_threshold_db": thr})
+        thr = applied.get("non_vox_threshold_db", thr)
+        self.log("info", f"Calibration done: idle HF floor {floor:.1f} dB -> Non-VOX threshold {thr:.1f} dB")
 
     # ---------------- TX claim helpers ----------------
     def _rx_locked(self, now):
@@ -334,9 +368,34 @@ class Engine:
                 continue
 
             now = time.monotonic()
-            lvl = level_pct(pcm)
+            non_vox = self.cfg.get("non_vox_enabled")
+            hf = hf_level_db(pcm)    # measured pre-RX-gain, like the VOX level
+            self.hf_db = hf
+            if non_vox:
+                lvl = max(0.0, min(100.0, (hf - NON_VOX_METER_MIN)
+                                   / (NON_VOX_METER_MAX - NON_VOX_METER_MIN) * 100.0))
+                thr = self.cfg.get("non_vox_threshold_db")
+                hold_thr = thr - NON_VOX_HYST_DB
+                hang = self.cfg.get("non_vox_hang_ms") / 1000.0
+                unit = " dB"
+            else:
+                lvl = level_pct(pcm)
+                thr = hold_thr = self.cfg.get("vox_threshold")
+                hang = self.cfg.get("hang_time")
+                unit = "%"
             self.level = lvl
-            thr = self.cfg.get("vox_threshold")
+            lvl_cmp = hf if non_vox else lvl
+
+            if self._calibrating_until:
+                if self.rx_active or self._rx_locked(now):
+                    self._calibrating_until = 0.0
+                    self._cal_samples = []
+                    self.log("error", "Calibration aborted - radio became busy")
+                elif now >= self._calibrating_until:
+                    self._finish_calibration()
+                else:
+                    self._cal_samples.append(hf)
+                    continue
             frame16 = to_zello_rate(apply_gain(pcm, self.cfg.get("rx_gain")))
 
             if self.rx_active:
@@ -350,9 +409,9 @@ class Engine:
                     self._stop_rx("timeout")
                     continue
                 self.zello.send_pcm(frame16)
-                if lvl >= thr:
+                if lvl_cmp >= hold_thr:
                     last_above = now
-                elif now - last_above > self.cfg.get("hang_time"):
+                elif now - last_above > hang:
                     self._stop_rx()
                 continue
 
@@ -362,7 +421,7 @@ class Engine:
                 preroll.clear()
                 continue
             preroll.append(frame16)
-            above = above + 1 if lvl >= thr else 0
+            above = above + 1 if lvl_cmp >= thr else 0
             if above >= ATTACK_FRAMES:
                 if not self.zello.connected:
                     if now - self._offline_logged > 10:
@@ -375,7 +434,8 @@ class Engine:
                         continue
                     self.rx_active, self.rx_abort = True, False
                     self.rx_start = last_above = now
-                self.log("squelch", f"Squelch opened (level {lvl:.0f}% >= {thr:.0f}%)")
+                self.log("squelch", f"Squelch opened ({'Non-VOX HF' if non_vox else 'level'} "
+                                    f"{lvl_cmp:.0f}{unit} >= {thr:.0f}{unit})")
                 self.zello.begin_stream()
                 for f in preroll:
                     self.zello.send_pcm(f)

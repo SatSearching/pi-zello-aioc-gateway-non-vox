@@ -17,5 +17,9 @@
   "tx_tail_ms": 300,
   "max_tx_seconds": 180,
   "rx_gain": 1.0,
-  "tx_gain": 1.0
+  "tx_gain": 1.0,
+
+  "non_vox_enabled": false,
+  "non_vox_threshold_db": -52.0,
+  "non_vox_hang_ms": 250
 }

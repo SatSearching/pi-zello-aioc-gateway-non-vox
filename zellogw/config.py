@@ -24,6 +24,9 @@ DEFAULTS = {
     "max_tx_seconds": 180,
     "rx_gain": 1.0,
     "tx_gain": 1.0,
+    "non_vox_enabled": False,
+    "non_vox_threshold_db": -52.0,
+    "non_vox_hang_ms": 250,
 }
 
 # key -> (min, max, type)
@@ -34,6 +37,9 @@ TUNABLE = {
     "max_tx_seconds": (10, 300, int),
     "rx_gain": (0.0, 4.0, float),
     "tx_gain": (0.0, 4.0, float),
+    "non_vox_enabled": (False, True, bool),
+    "non_vox_threshold_db": (-90.0, -10.0, float),
+    "non_vox_hang_ms": (50, 2000, int),
 }
 
 SAVE_DELAY = 0.5
@@ -41,6 +47,10 @@ SAVE_DELAY = 0.5
 
 def _coerce(key, value):
     lo, hi, typ = TUNABLE[key]
+    if typ is bool:
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes", "on")
+        return bool(value)
     value = typ(float(value))
     return max(lo, min(hi, value))
 

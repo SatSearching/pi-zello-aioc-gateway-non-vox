@@ -43,6 +43,11 @@
   #log .t { color:var(--dim); } .k-timeout { color:var(--bad); font-weight:700; }
   .k-error { color:var(--bad); } .k-squelch { color:var(--warn); } .k-connection { color:var(--rx); }
   .k-tx { color:var(--tx); } .k-rx { color:var(--ok); }
+  .toggle { display:flex; align-items:center; gap:10px; margin:6px 0 4px; font-weight:600; }
+  .toggle input { width:22px; height:22px; accent-color:var(--rx); }
+  .hint { color:var(--dim); font-size:12px; margin:0 0 6px; }
+  button.cal { width:100%; margin-bottom:10px; padding:10px; min-height:40px; }
+  .hidden { display:none; }
   #err { color:var(--bad); font-size:13px; min-height:1em; margin-top:8px; }
 </style>
 </head>
@@ -58,19 +63,24 @@
       <div class="badge" id="b-tx"><div class="l">TX &middot; keying radio</div><div class="v">Idle</div></div>
       <div class="badge" id="b-rx"><div class="l">RX &middot; sending to Zello</div><div class="v">Idle</div></div>
       <div class="badge" id="b-in"><div class="l">AIOC audio in</div><div class="v">&hellip;</div></div>
-      <div class="badge" id="b-vox"><div class="l">VOX</div><div class="v">&hellip;</div></div>
+      <div class="badge" id="b-vox"><div class="l" id="vox-label">VOX</div><div class="v">&hellip;</div></div>
     </div>
   </div>
 
   <div class="card">
-    <h2>Incoming audio level</h2>
+    <h2 id="meter-title">Incoming audio level</h2>
     <div class="meter"><div class="bar" id="bar"></div><div class="mark" id="mark"></div></div>
-    <div class="meterinfo"><span>Level <b id="lvl">0</b>%</span><span>Threshold <b id="thr">0</b>% (white marker)</span></div>
+    <div class="meterinfo"><span><span id="lvl-name">Level</span> <b id="lvl">0</b><span id="lvl-unit">%</span></span><span>Threshold <b id="thr">0</b><span id="thr-unit">%</span> (white marker)</span></div>
   </div>
 
   <div class="card">
     <h2>Controls</h2>
+    <label class="toggle"><input type="checkbox" id="nv-en"> Non-VOX Mode (Carrier Squelch)</label>
+    <p class="hint">Detects the radio's open squelch from high-frequency hiss (&gt;3.5 kHz) instead of voice level. For a stock UV-5R + AIOC cable.</p>
     <div id="sliders"></div>
+    <div id="nv-extra" class="hidden">
+      <button class="cal" id="cal">Auto-Calibrate (Idle Squelch)</button>
+    </div>
     <div class="btns">
       <button class="ptt" id="ptt">Test PTT</button>
       <button class="estop" id="estop">EMERGENCY STOP</button>
@@ -88,6 +98,8 @@
 const SLIDERS = [
   ["vox_threshold","VOX / Squelch threshold",0,100,1,v=>v.toFixed(0)+" %"],
   ["hang_time","Hang time",0.1,10,0.1,v=>v.toFixed(1)+" s"],
+  ["non_vox_threshold_db","Non-VOX threshold (HF noise)",-90,-20,0.5,v=>v.toFixed(1)+" dB"],
+  ["non_vox_hang_ms","Non-VOX hang time",50,1000,10,v=>v.toFixed(0)+" ms"],
   ["tx_tail_ms","TX tail delay",0,3000,50,v=>v.toFixed(0)+" ms"],
   ["max_tx_seconds","Time-out timer (max TX)",10,300,5,v=>v.toFixed(0)+" s"],
   ["rx_gain","RX audio gain (radio \u2192 Zello)",0,4,0.05,v=>v.toFixed(2)+"\u00d7"],
@@ -101,18 +113,43 @@ for (const [key,label,min,max,step,fmt] of SLIDERS) {
   const d = document.createElement("div"); d.className = "ctl";
   d.innerHTML = `<div class="row"><span>${label}</span><b id="v-${key}"></b></div>
                  <input type="range" id="s-${key}" min="${min}" max="${max}" step="${step}">`;
+  d.dataset.mode = key.startsWith("non_vox") ? "nv" : (key==="vox_threshold"||key==="hang_time") ? "vox" : "";
   $("sliders").appendChild(d);
   const el = d.querySelector("input"); inputs[key] = el; labels[key] = [d.querySelector("b"), fmt];
   let timer = null;
   el.addEventListener("input", () => {
     const v = parseFloat(el.value); cfg[key] = v; render(key);
-    if (key === "vox_threshold") placeMarker();
+    if (key === "vox_threshold" || key === "non_vox_threshold_db") placeMarker();
     clearTimeout(timer);
     timer = setTimeout(() => post("/api/config", {[key]: v}), 120);
   });
 }
 function render(key){ const [b,f]=labels[key]; b.textContent=f(parseFloat(inputs[key].value)); }
-function placeMarker(){ $("mark").style.left = `calc(${cfg.vox_threshold||0}% - 1px)`; $("thr").textContent = (cfg.vox_threshold||0).toFixed(0); }
+const NV_MIN = -90, NV_MAX = -20;
+function placeMarker(){
+  if (cfg.non_vox_enabled) {
+    const t = cfg.non_vox_threshold_db ?? -52, p = Math.max(0, Math.min(100, (t-NV_MIN)/(NV_MAX-NV_MIN)*100));
+    $("mark").style.left = `calc(${p}% - 1px)`; $("thr").textContent = t.toFixed(1);
+  } else {
+    $("mark").style.left = `calc(${cfg.vox_threshold||0}% - 1px)`; $("thr").textContent = (cfg.vox_threshold||0).toFixed(0);
+  }
+}
+function applyMode(){
+  const nv = !!cfg.non_vox_enabled;
+  document.querySelectorAll("#sliders .ctl").forEach(d => d.classList.toggle("hidden",
+    (d.dataset.mode==="nv" && !nv) || (d.dataset.mode==="vox" && nv)));
+  $("nv-extra").classList.toggle("hidden", !nv);
+  $("meter-title").textContent = nv ? "Incoming HF noise level (carrier squelch)" : "Incoming audio level";
+  $("lvl-name").textContent = nv ? "HF" : "Level";
+  $("lvl-unit").textContent = nv ? " dB" : "%"; $("thr-unit").textContent = nv ? " dB" : "%";
+  $("vox-label").textContent = nv ? "Non-VOX" : "VOX";
+  placeMarker();
+}
+$("nv-en").addEventListener("change", () => {
+  cfg.non_vox_enabled = $("nv-en").checked; applyMode();
+  post("/api/config", {non_vox_enabled: cfg.non_vox_enabled});
+});
+$("cal").onclick = () => post("/api/calibrate");
 
 async function post(url, body) {
   try {
@@ -146,7 +183,11 @@ async function poll() {
     badge("b-in", s.audio_in_ok===true?"ok":s.audio_in_ok===false?"bad":"warn", s.audio_in_ok===true?"OK":s.audio_in_ok===false?"NOT FOUND":"\u2026");
     badge("b-vox", s.vox_muted?"warn":"ok", s.vox_muted?"MUTED (TX / tail / cooldown)":"Armed");
     $("bar").style.width = s.level + "%"; $("bar").classList.toggle("muted", s.vox_muted);
-    $("lvl").textContent = s.level.toFixed(0);
+    $("lvl").textContent = s.cfg.non_vox_enabled ? s.hf_db.toFixed(1) : s.level.toFixed(0);
+    $("cal").disabled = s.calibrating; $("cal").textContent = s.calibrating ? "Calibrating\u2026 keep squelch closed" : "Auto-Calibrate (Idle Squelch)";
+    if (s.cfg.non_vox_enabled !== undefined && document.activeElement !== $("nv-en")) {
+      cfg.non_vox_enabled = s.cfg.non_vox_enabled; $("nv-en").checked = cfg.non_vox_enabled; applyMode();
+    }
     for (const [key] of SLIDERS) {
       if (document.activeElement !== inputs[key] && s.cfg[key] !== undefined) {
         cfg[key] = s.cfg[key]; inputs[key].value = s.cfg[key]; render(key);

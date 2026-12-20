@@ -36,6 +36,11 @@ def create_app(engine, cfg):
         ok, err = engine.manual_ptt(on)
         return jsonify({"ok": ok, "error": err}), (200 if ok else 409)
 
+    @app.post("/api/calibrate")
+    def calibrate():
+        ok, err = engine.start_calibration()
+        return jsonify({"ok": ok, "error": err}), (200 if ok else 409)
+
     @app.post("/api/estop")
     def estop():
         engine.emergency_stop()
