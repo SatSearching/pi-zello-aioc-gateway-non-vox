@@ -59,6 +59,9 @@ class Engine:
         self.tx_blocked_until = 0.0
         self.rx_blocked_until = 0.0
         self.audio_in_ok = None
+        self._tx_using_audio = False
+        self._last_capture = time.monotonic()
+
         self.audio_out_ok = None
         self._offline_logged = 0.0
         self._threads = []
@@ -249,6 +252,11 @@ class Engine:
             elif stuck:
                 self.ptt.release()
                 self.log("error", "PTT was keyed without an active transmission - released")
+            if self.audio_in_ok and not self._tx_using_audio and (now - self._last_capture > 2.5):
+                self.ptt.release()
+                self.log("error", "AIOC audio capture stalled - restarting gateway")
+                os._exit(1)
+
 
     # ---------------- Zello -> radio ----------------
     def _playback_loop(self):
@@ -266,6 +274,8 @@ class Engine:
         port = None
         t0 = time.monotonic()
         timed_out = False
+        self._tx_using_audio = True
+        time.sleep(0.04)
         try:
             try:
                 self.ptt.key()
@@ -315,6 +325,7 @@ class Engine:
             finally:
                 self.ptt.release()      # PTT can never stick on
                 self._release_tx()
+                self._tx_using_audio = False
             if self.cur_sid == sid:
                 self.cur_sid = None
             if timed_out:
@@ -343,6 +354,14 @@ class Engine:
         above = 0
         last_above = 0.0
         while self.running:
+            if self._tx_using_audio:
+                if port is not None:
+                    port.close()
+                    port = None
+                self._last_capture = time.monotonic()
+                time.sleep(0.02)
+                continue
+                
             if port is None:
                 try:
                     port = audio.open(False)
@@ -358,6 +377,7 @@ class Engine:
                     continue
             try:
                 pcm = port.read()
+                self._last_capture = time.monotonic()
             except Exception as e:
                 self.log("error", f"AIOC audio input lost: {e}")
                 self.audio_in_ok = False
