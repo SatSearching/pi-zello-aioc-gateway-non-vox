@@ -76,7 +76,7 @@
   <div class="card">
     <h2>Controls</h2>
     <label class="toggle"><input type="checkbox" id="nv-en"> Non-VOX Mode (Carrier Squelch)</label>
-    <p class="hint">Detects the radio's open squelch from high-frequency hiss (&gt;3.5 kHz) instead of voice level. For a stock UV-5R + AIOC cable.</p>
+    <p class="hint">Detects the radio's open squelch from full-band carrier floor (&gt;100 Hz) instead of voice level. For a stock UV-5R / UV-82 + AIOC cable.</p>
     <div id="sliders"></div>
     <div id="nv-extra" class="hidden">
       <button class="cal" id="cal">Auto-Calibrate (Idle Squelch)</button>
@@ -98,7 +98,7 @@
 const SLIDERS = [
   ["vox_threshold","VOX / Squelch threshold",0,100,1,v=>v.toFixed(0)+" %"],
   ["hang_time","Hang time",0.1,10,0.1,v=>v.toFixed(1)+" s"],
-  ["non_vox_threshold_db","Non-VOX threshold (HF noise)",-90,-20,0.5,v=>v.toFixed(1)+" dB"],
+  ["non_vox_threshold_db","Non-VOX threshold (carrier floor)",-90,-20,0.5,v=>v.toFixed(1)+" dB"],
   ["non_vox_hang_ms","Non-VOX hang time",50,1000,10,v=>v.toFixed(0)+" ms"],
   ["tx_tail_ms","TX tail delay",0,3000,50,v=>v.toFixed(0)+" ms"],
   ["max_tx_seconds","Time-out timer (max TX)",10,300,5,v=>v.toFixed(0)+" s"],
