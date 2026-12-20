@@ -38,6 +38,11 @@ chmod +x setup.sh
    chmod 600 private.pem
    ```
 2. Edit `config.json` (`issuer`, `username`, `password`, `channel`).
+
+   ```bash
+   nano ~/pi-zello-aioc-gateway-non-vox-main/config.json
+   ```
+
 3. Start the gateway (it auto-starts on boot; the gateway and dashboard are one process):
    ```bash
    sudo systemctl start zello-gateway
