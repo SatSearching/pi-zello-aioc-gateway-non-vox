@@ -18,8 +18,8 @@ Bridges a free Zello channel to a Baofeng UV-5R (or other radio) through an AIOC
 ## Install
 
 ```bash
-git clone https://github.com/SatSearching/pi-zello-aioc-gateway.git
-cd pi-zello-aioc-gateway
+git clone https://github.com/SatSearching/pi-zello-aioc-gateway-non-vox.git
+cd pi-zello-aioc-gateway-non-vox
 ./setup.sh
 ```
 
