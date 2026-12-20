@@ -11,8 +11,8 @@ from .zello import ZelloClient
 log = logging.getLogger("zellogw.engine")
 
 COOLDOWN = 3.0        # seconds after a timeout / emergency stop
-ATTACK_FRAMES = 2     # consecutive loud 20 ms frames needed to open the squelch
-PREROLL_FRAMES = 4
+ATTACK_FRAMES = 1     # consecutive loud 20 ms frames needed to open the squelch
+PREROLL_FRAMES = 1
 NON_VOX_HYST_DB = 3.5      # hold-open threshold sits this far below the trigger
 NON_VOX_METER_MIN = -90.0  # meter scale for HF level: -90..-20 dBFS -> 0..100 %
 NON_VOX_METER_MAX = -20.0
