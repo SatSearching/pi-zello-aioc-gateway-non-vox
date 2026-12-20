@@ -63,9 +63,9 @@ Notes:
 
 ## Non-VOX mode (carrier squelch)
 
-Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The UV-5R mutes its audio amp when squelch is closed (digital silence) and outputs broadband FM hiss when squelch opens, even in pauses between words. Non-VOX mode measures the RMS level above ~3.5 kHz of each 20 ms frame (before RX gain) rather than voice amplitude.
+Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The UV-5R mutes its audio amp when squelch is closed (digital silence) and outputs broadband FM hiss when squelch opens, even in pauses between words. Non-VOX mode measures the RMS level across the full audio band (above 100 Hz) of each 20 ms frame (before RX gain) rather than voice amplitude.
 
 - Tick **Non-VOX Mode (Carrier Squelch)** on the dashboard (saved as `non_vox_enabled` in `config.json`; default `false`). The meter then shows the HF level in dBFS and the white marker shows `non_vox_threshold_db`.
 - Click **Auto-Calibrate** while the UV-5R squelch is closed (idle) to sample 3 seconds of background noise and set `non_vox_threshold_db` 6 dB above the idle floor.
-- Opens after 2 consecutive frames (~40 ms) above the threshold; stays open until the level falls 3.5 dB below it for longer than the Non-VOX hang time (`non_vox_hang_ms`, default 250 ms).
+- Opens after 1 frame (~20 ms) above the threshold; stays open until the level falls 3.5 dB below it for longer than the Non-VOX hang time (`non_vox_hang_ms`, default 250 ms).
 - The TX tail lockout, Emergency Stop and time-out timer apply exactly as in VOX mode.
