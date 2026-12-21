@@ -61,6 +61,35 @@ Notes:
 - On Raspberry Pi OS Desktop, PipeWire may hold the AIOC sound card; if opening fails, use Lite or exclude the AIOC from PipeWire/WirePlumber.
 - Keep `config.json` and `private.pem` private (they are git-ignored).
 
+## Sliders explained
+
+Six sliders are shown at a time: the first two depend on the mode (VOX or Non-VOX); the last four always apply. Changes take effect immediately and are saved to `config.json`.
+
+**Radio → Zello (receiving)**
+
+| Slider | Mode | What it does | How to set it |
+|---|---|---|---|
+| **VOX / Squelch threshold** (0-100 %) | VOX | Audio level (meter, −60…0 dBFS mapped to 0-100 %) the radio audio must reach to start sending to Zello. Measured before RX gain. | Watch the meter with squelch closed and nobody talking, then set the marker a little above the highest idle reading (typically 5-10 points higher). Too low: noise triggers false transmissions. Too high: quiet speech is missed. |
+| **Hang time** (0.1-10 s) | VOX | How long the level must stay below the threshold before the Zello stream is closed. | Long enough to bridge pauses between words/sentences (1-2 s is typical). Too short: a single transmission is chopped into many Zello messages. Too long: the channel stays busy after the speaker stops. |
+| **Non-VOX threshold (carrier floor)** (−90…−20 dB) | Non-VOX | Broadband (>100 Hz) noise level that means "squelch is open". Opens after one 20 ms frame above it; stays open until the level falls 3.5 dB below it. | Easiest: close the squelch (idle) and press **Auto-Calibrate**; it sets the threshold 6 dB above the idle floor. Manual: set it midway between the idle floor and the level shown while receiving a signal. |
+| **Non-VOX hang time** (50-1000 ms) | Non-VOX | How long the level must stay below the release point before the stream is closed. | The default of 250 ms suits most radios. Raise it if transmissions are cut up by brief dropouts; lower it for a quicker release. |
+
+**Zello → radio (transmitting)**
+
+| Slider | What it does | How to set it |
+|---|---|---|
+| **TX tail delay** (0-3000 ms) | After the radio is un-keyed, RX detection is locked out for this long. Stops the radio's own transmit tail / squelch tail being picked up and sent back to Zello as a new message. | Use **Test PTT**, release it, and watch the log. If a false "Squelch opened" appears right after TX, increase it. Use the smallest value that prevents that (about 300-1000 ms). |
+| **Time-out timer (max TX)** (10-300 s) | Safety limit: the longest continuous transmission in either direction. When exceeded, the radio is un-keyed (TX) or the stream is ended (RX) and a time-out is logged. | Set it a little longer than your longest legitimate message, and no longer than your radio's or channel's own time-out. |
+
+**Audio levels (both directions)**
+
+| Slider | What it does | How to set it |
+|---|---|---|
+| **RX audio gain** (0-4×) | Scales radio → Zello audio after level detection, so it does not affect the squelch threshold. | Start at 1.00×. Adjust so people on Zello hear the radio at a normal volume without clipping/distortion. |
+| **TX audio gain** (0-4×) | Scales Zello → radio audio (the modulation level sent to the radio). | Start at 1.00×, use **Test PTT** or a Zello message and have someone listen on another radio. Too high: distorted, over-deviated audio. Too low: weak, quiet audio. |
+
+Suggested setup order: (1) set RX gain to 1.00×, (2) set the threshold (or **Auto-Calibrate**), (3) set the hang time, (4) set TX tail with **Test PTT**, (5) set TX gain by ear, (6) set the time-out.
+
 ## Non-VOX mode (carrier squelch)
 
 Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The UV-5R mutes its audio amp when squelch is closed (digital silence) and outputs broadband FM hiss when squelch opens, even in pauses between words. Non-VOX mode measures the RMS level across the full audio band (above 100 Hz) of each 20 ms frame (before RX gain) rather than voice amplitude.
