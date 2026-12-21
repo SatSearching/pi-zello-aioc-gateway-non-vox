@@ -12,6 +12,7 @@ Bridges a free Zello channel to a Baofeng UV-5R (or other radio) through an AIOC
 
 ### AIOC Hardware Note (Baofeng UV-5R/UV-82 etc)
 - Before first use, connect the AIOC to a PC in Chrome/Edge, open [aioc-util.tf3hr.net](https://tf3hr.net), set **TX Boost** to **On**, click **Apply**, and click **Store** to save it permanently to the AIOC's flash memory (otherwise Zello-to-radio TX audio will be very quiet).
+
 - Ensure the two-prong K1 plug is seated completely flush against the Baofeng UV-5R casing (secure with a small band/strap so the USB cable weight does not pull it loose).
 
 ## Install
