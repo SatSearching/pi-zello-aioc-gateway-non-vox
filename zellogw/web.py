@@ -1,9 +1,20 @@
 import logging
 import os
+import socket
 
 from flask import Flask, jsonify, request, send_from_directory
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
+
+
+def lan_ip():
+    # UDP connect sends no packets; it only selects the outbound interface
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            return s.getsockname()[0]
+    except OSError:
+        return None
 
 
 def create_app(engine, cfg):
@@ -20,6 +31,10 @@ def create_app(engine, cfg):
     def status():
         since = request.args.get("since", 0, type=int)
         return jsonify(engine.status(since))
+
+    @app.get("/api/ip")
+    def ip():
+        return jsonify({"ip": lan_ip(), "port": request.environ.get("SERVER_PORT")})
 
     @app.get("/api/config")
     def get_config():

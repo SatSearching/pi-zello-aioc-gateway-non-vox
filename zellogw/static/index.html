@@ -59,7 +59,7 @@
   <h1>Zello AIOC Gateway</h1>
 
   <div class="card">
-    <h2>Status</h2>
+    <h2>Status <span id="lan-ip" style="font-weight:normal;font-size:.8em;opacity:.7"></span></h2>
     <div class="badges">
       <div class="badge" id="b-zello"><div class="l">Zello</div><div class="v">&hellip;</div></div>
       <div class="badge" id="b-speaker"><div class="l">Zello speaker</div><div class="v">&mdash;</div></div>
@@ -172,6 +172,10 @@ function addLog(e) {
   box.appendChild(d); while (box.children.length > 300) box.firstChild.remove();
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
+
+fetch("/api/ip").then(r => r.json()).then(d => {
+  if (d.ip) $("lan-ip").textContent = "\u2014 http://" + d.ip + (d.port ? ":" + d.port : "");
+}).catch(() => {});
 
 async function poll() {
   try {
