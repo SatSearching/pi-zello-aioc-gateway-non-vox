@@ -49,7 +49,7 @@ chmod +x setup.sh
    sudo systemctl start zello-gateway
    ```
    *(Manual run: `.venv/bin/python -m zellogw -c config.json`)*
-4. Open `http://<pi-ip>:5000` in your browser.
+4. Open `http://<pi-ip>:5000` in your browser. Note: You can configure the pi to boot and load browser (localhost) which will show the local IP on the gui.
 
 ## Dashboard
 
