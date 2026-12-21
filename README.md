@@ -101,3 +101,9 @@ Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The 
 
 ## Support & Bug Reports: 
 Found a bug or need help getting your AIOC cable working? Please open an issue on the GitHub Issues page rather than contacting me directly. Note that this is a personal hobby project maintained in my spare time.
+
+## License & Legal Notes
+- Licensed under the **PolyForm Noncommercial License 1.0.0** (personal, educational, and amateur/hobbyist use only).
+- This is an independent open-source project and is not affiliated with or endorsed by Zello, Inc. Users must generate their own developer credentials via the [Zello Developers Portal](https://zello.com) and comply with Zello's Terms of Service.
+- Operators are solely responsible for ensuring their radio transmissions comply with local licensing laws and regulations (e.g., Ofcom, FCC).
+
