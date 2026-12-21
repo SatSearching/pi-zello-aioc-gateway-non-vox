@@ -184,7 +184,7 @@ async function poll() {
     badge("b-tx", s.tx_active?"tx":"", s.tx_active ? (s.tx_kind==="manual"?"TEST PTT ":"KEYED ") + s.tx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
     badge("b-rx", s.rx_active?"rx":"", s.rx_active ? "LIVE " + s.rx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
     badge("b-in", s.audio_in_ok===true?"ok":s.audio_in_ok===false?"bad":"warn", s.audio_in_ok===true?"OK":s.audio_in_ok===false?"NOT FOUND":"\u2026");
-    badge("b-vox", s.vox_muted?"warn":"ok", s.vox_muted?"MUTED (TX / tail / cooldown)":"Armed");
+    badge("b-vox", s.vox_muted?"warn":"ok", s.vox_muted?"MUTED (TX/tail/cool)":"Armed");
     $("bar").style.width = s.level + "%"; $("bar").classList.toggle("muted", s.vox_muted);
     $("lvl").textContent = s.cfg.non_vox_enabled ? s.hf_db.toFixed(1) : s.level.toFixed(0);
     $("cal").disabled = s.calibrating; $("cal").textContent = s.calibrating ? "Calibrating\u2026 keep squelch closed" : "Auto-Calibrate (Idle Squelch)";
