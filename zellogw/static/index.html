@@ -169,7 +169,7 @@ function addLog(e) {
   const d = document.createElement("div"); d.className = "k-" + e.kind;
   d.innerHTML = `<span class="t"></span> <span class="m"></span>`;
   d.querySelector(".t").textContent = fmtTime(e.t); d.querySelector(".m").textContent = e.msg;
-  box.appendChild(d); while (box.children.length > 100) box.firstChild.remove();
+  box.appendChild(d); while (box.children.length > 300) box.firstChild.remove();
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
