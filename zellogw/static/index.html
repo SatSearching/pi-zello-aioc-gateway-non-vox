@@ -41,7 +41,7 @@
   button.ptt.on { background:var(--tx); }
   button.estop { background:var(--bad); }
   button:active { filter:brightness(1.2); }
-  #log { flex:1; min-height:70px; overflow-y:auto; font:12px/1.35 ui-monospace,Menlo,monospace; background:#0b0d11; border-radius:8px; padding:8px; }
+  #log { flex:none; height:131px; overflow-y:auto; font:12px/1.35 ui-monospace,Menlo,monospace; background:#0b0d11; border-radius:8px; padding:8px; }
   #log div { padding:1px 0; border-bottom:1px solid #14171d; }
   #log .t { color:var(--dim); } .k-timeout { color:var(--bad); font-weight:700; }
   .k-error { color:var(--bad); } .k-squelch { color:var(--warn); } .k-connection { color:var(--rx); }
@@ -169,7 +169,7 @@ function addLog(e) {
   const d = document.createElement("div"); d.className = "k-" + e.kind;
   d.innerHTML = `<span class="t"></span> <span class="m"></span>`;
   d.querySelector(".t").textContent = fmtTime(e.t); d.querySelector(".m").textContent = e.msg;
-  box.appendChild(d); while (box.children.length > 300) box.firstChild.remove();
+  box.appendChild(d); while (box.children.length > 100) box.firstChild.remove();
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
