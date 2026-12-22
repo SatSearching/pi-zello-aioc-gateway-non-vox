@@ -101,7 +101,7 @@ Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The 
 - The TX tail lockout, Emergency Stop and time-out timer apply exactly as in VOX mode.
 
 ## General notes:
-- I personally soldered cables from the AIOC to jack plugs (about 0.5m) to distance the AIOC from the radio as I read others had problems with the radio TX interfering with the AIOC module.
+- I personally soldered cables from the AIOC module to jack plugs to the radio (about 0.5m) to distance the AIOC from the radio as I read others had problems with the radio TX interfering with the AIOC module.
 - If you are getting random disconnects from Zello servers, it may be because the PI defaults to "Energy Efficient Ethernet (EEE)" which is a power saving feature that drops the ethernet, that can be disabled with a bash command, also you can set a crontab to ensure EEE is still disabled after a reboot.
 
 ## Support & Bug Reports: 
