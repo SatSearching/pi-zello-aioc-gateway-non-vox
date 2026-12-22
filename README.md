@@ -100,6 +100,10 @@ Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The 
 - Opens after 1 frame (~20 ms) above the threshold; stays open until the level falls 3.5 dB below it for longer than the Non-VOX hang time (`non_vox_hang_ms`, default 250 ms).
 - The TX tail lockout, Emergency Stop and time-out timer apply exactly as in VOX mode.
 
+## General notes:
+- I personally soldered cables from the AIOC to jack plugs (about 0.5m) to distance the AIOC from the radio as I read others had problems with the radio TX interfering with the AIOC module.
+- If you are getting random disconnects from Zello servers, it may be because the PI defaults to "Energy Efficient Ethernet (EEE)" which is a power saving feature that drops the ethernet, that can be disabled with a bash command, also you can set a crontab to ensure EEE is still disabled after a reboot.
+
 ## Support & Bug Reports: 
 Found a bug or need help getting your AIOC cable working? Please open an issue on the GitHub Issues page rather than contacting me directly. Note that this is a personal hobby project maintained in my spare time.
 
