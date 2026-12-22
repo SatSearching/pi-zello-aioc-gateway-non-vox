@@ -105,7 +105,7 @@ Designed for a stock Baofeng UV-5R and stock AIOC cable (no hardware mods). The 
 - If you are getting random disconnects from Zello servers, it may be because the PI defaults to "Energy Efficient Ethernet (EEE)" which is a power saving feature that drops the ethernet, that can be disabled with a bash command, also you can set a crontab to ensure EEE is still disabled after a reboot.
 
 ## Support & Bug Reports: 
-Found a bug or need help getting your AIOC cable working? Please open an issue on the GitHub Issues page rather than contacting me directly. Note that this is a personal hobby project maintained in my spare time.
+Found a bug or need help? Please open an issue on the GitHub Issues page rather than contacting me directly. Note that this is a personal hobby project maintained in my spare time, so I am limited on free time to help.
 
 ## License & Legal Notes
 - Licensed under the **PolyForm Noncommercial License 1.0.0** (personal, educational, and amateur/hobbyist use only).
