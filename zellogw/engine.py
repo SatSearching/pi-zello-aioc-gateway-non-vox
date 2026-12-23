@@ -256,7 +256,7 @@ class Engine:
             elif stuck:
                 self.ptt.release()
                 self.log("error", "PTT was keyed without an active transmission - released")
-            if self.audio_in_ok and not self._tx_using_audio and (now - self._last_capture > 2.5):
+            if self.audio_in_ok and not self._tx_using_audio and (now - self._last_capture > 8.0):
                 self.ptt.release()
                 self.log("error", "AIOC audio capture stalled - restarting gateway")
                 os._exit(1)
