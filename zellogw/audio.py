@@ -1,5 +1,6 @@
 import logging
 import math
+import time
 
 import numpy as np
 
@@ -76,9 +77,15 @@ class Port:
         self.channels = channels
 
     def read(self):
+        deadline = time.monotonic() + 1.5
+        while self.stream.get_read_available() < FRAME:
+            if time.monotonic() > deadline:
+                raise TimeoutError("ALSA audio read timed out (no frames from AIOC)")
+            time.sleep(0.005)
         data = self.stream.read(FRAME, exception_on_overflow=False)
         pcm = np.frombuffer(data, dtype=np.int16)
         return pcm.reshape(-1, self.channels).mean(axis=1).astype(np.int16) if self.channels > 1 else pcm
+
 
     def write(self, pcm_bytes):
         if self.channels > 1:
