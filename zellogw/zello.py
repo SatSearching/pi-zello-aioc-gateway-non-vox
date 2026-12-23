@@ -17,8 +17,10 @@ except Exception:  # pragma: no cover - missing lib/package
 
 try:
     from websockets.asyncio.client import connect
+    from websockets.exceptions import ConnectionClosed
 except ImportError:  # pragma: no cover
     connect = None
+    ConnectionClosed = Exception
 
 log = logging.getLogger("zellogw.zello")
 
@@ -92,9 +94,20 @@ class ZelloClient:
             started = time.monotonic()
             try:
                 await self._session()
+            except ConnectionClosed as e:
+                code = getattr(e, "code", None)
+                if code is None and getattr(e, "rcvd", None):
+                    code = e.rcvd.code
+                reason = getattr(e, "reason", "") or (e.rcvd.reason if getattr(e, "rcvd", None) else "")
+                detail = f"code={code}" + (f" ({reason})" if reason else " (no close frame — network/ping timeout)")
+                self.engine.set_zello("error", detail)
+                self.engine.log("connection", f"Zello disconnected [{detail}]")
             except Exception as e:
-                self.engine.set_zello("error", str(e) or e.__class__.__name__)
-                self.engine.log("connection", f"Zello connection failed: {e or e.__class__.__name__}")
+                err_name = e.__class__.__name__
+                err_msg = str(e)
+                detail = f"{err_name}: {err_msg}" if err_msg else err_name
+                self.engine.set_zello("error", detail)
+                self.engine.log("connection", f"Zello connection failed ({detail})")
             if self.connected or time.monotonic() - started > 30:
                 backoff = 2
             self.connected = False
@@ -103,6 +116,7 @@ class ZelloClient:
             if self._stop:
                 break
             self.engine.set_zello("disconnected", f"retrying in {backoff}s")
+            self.engine.log("connection", f"Reconnecting to Zello in {backoff}s...")
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 30)
 
@@ -125,7 +139,13 @@ class ZelloClient:
                 raise RuntimeError(f"'{k}' is not set in config.json")
         self.engine.set_zello("connecting", "")
         self.engine.log("connection", "Connecting to Zello...")
-        async with connect(self.cfg.get("zello_url"), max_size=None, open_timeout=15) as ws:
+        async with connect(
+            self.cfg.get("zello_url"),
+            max_size=None,
+            open_timeout=15,
+            ping_interval=25,
+            ping_timeout=30,
+        ) as ws:
             self._streams.clear()
             self._out_stream = None
             recv = asyncio.create_task(self._recv(ws))
@@ -157,7 +177,10 @@ class ZelloClient:
                 for fut in self._pending.values():
                     fut.cancel()
                 self._pending.clear()
-        self.engine.log("connection", "Disconnected from Zello")
+            code = ws.close_code
+            reason = ws.close_reason or "clean server close"
+            self.engine.log("connection", f"Disconnected from Zello (code={code}: {reason})")
+
 
     async def _wait_or_close(self, coro, recv):
         task = asyncio.ensure_future(coro)
