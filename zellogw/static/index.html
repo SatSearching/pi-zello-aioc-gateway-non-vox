@@ -181,9 +181,18 @@ async function poll() {
   try {
     const r = await fetch("/api/status?since=" + since, {cache:"no-store"});
     const s = await r.json();
-    const z = s.zello;
+        const z = s.zello;
+    let up = "";
+    if (z.status === "connected" && s.zello_uptime > 0) {
+      const h = Math.floor(s.zello_uptime / 3600);
+      const m = Math.floor((s.zello_uptime % 3600) / 60);
+      const sec = s.zello_uptime % 60;
+      up = " \u00b7 " + (h ? h + "h " : "") + (h || m ? m + "m " : "") + sec + "s";
+    }
+    $("b-zello").querySelector(".l").textContent = "Zello" + up;
     badge("b-zello", z.status==="connected"?"ok":z.status==="connecting"?"warn":"bad",
           z.status.toUpperCase() + (z.detail ? " \u2014 " + z.detail : ""));
+
     badge("b-speaker", s.speaker?"rx":"", s.speaker || "\u2014");
     badge("b-tx", s.tx_active?"tx":"", s.tx_active ? (s.tx_kind==="manual"?"TEST PTT ":"KEYED ") + s.tx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
     badge("b-rx", s.rx_active?"rx":"", s.rx_active ? "LIVE " + s.rx_elapsed.toFixed(1) + " s / " + s.cfg.max_tx_seconds + " s" : "Idle");
