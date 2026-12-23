@@ -92,7 +92,8 @@ class Engine:
         log.info("[%s] %s", kind, msg)
 
     def set_zello(self, status, detail):
-        self._zello = {"status": status, "detail": detail}
+        with self.lock:
+            self._zello = {"status": status, "detail": detail}
 
     def status(self, since=0):
         now = time.monotonic()
@@ -188,8 +189,11 @@ class Engine:
 
     def on_zello_disconnected(self):
         self.speaker, self._speaker_sid = "", None
+        if self.rx_active:
+            self.log("error", "Active radio -> Zello stream aborted (Zello disconnected)")
         self.rx_abort = self.rx_active
         if self.cur_sid is not None:
+            self.log("error", "Active Zello -> radio playback aborted (Zello disconnected)")
             self.play_q.put(("stop", self.cur_sid))
 
     def on_stream_error(self, msg):
