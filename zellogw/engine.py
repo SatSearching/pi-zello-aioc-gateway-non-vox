@@ -40,6 +40,7 @@ class Engine:
         self._logs = deque(maxlen=300)
         self._log_id = 0
         self._zello = {"status": "disconnected", "detail": ""}
+        self._zello_since = None
 
         self.tx_active = False
         self.tx_kind = None          # "zello" | "manual"
@@ -93,6 +94,11 @@ class Engine:
 
     def set_zello(self, status, detail):
         with self.lock:
+            if status == "connected":
+                if self._zello_since is None:
+                    self._zello_since = time.monotonic()
+            else:
+                self._zello_since = None
             self._zello = {"status": status, "detail": detail}
 
     def status(self, since=0):
@@ -101,6 +107,7 @@ class Engine:
             return {
                 "zello": dict(self._zello),
                 "tx_active": self.tx_active,
+                "zello_uptime": int(now - self._zello_since) if self._zello_since is not None else 0,
                 "tx_kind": self.tx_kind,
                 "tx_elapsed": round(now - self.tx_start, 1) if self.tx_active else 0,
                 "rx_active": self.rx_active,
