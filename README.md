@@ -112,3 +112,6 @@ Found a bug or need help? Please open an issue on the GitHub Issues page rather 
 - This is an independent open-source project and is not affiliated with or endorsed by Zello, Inc. Users must generate their own developer credentials via the [Zello Developers Portal](https://zello.com) and comply with Zello's Terms of Service.
 - Operators are solely responsible for ensuring their radio transmissions comply with local licensing laws and regulations (e.g., Ofcom, FCC).
 
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
