@@ -1,7 +1,8 @@
 # Pi Zello AIOC Gateway
 
+<p align="center">
 <img width="344" alt="Pi Zello AIOC Gateway Dashboard" src="https://github.com/user-attachments/assets/864bbea8-dd85-408d-95c8-4b977870656c" />
-
+</p>
 
 Bridges a free Zello channel to a Baofeng UV-5R (or other radio, personally I am using a UV-82) through an AIOC USB interface on a Raspberry Pi 5, with a built-in mobile-friendly dark dashboard on port 5000.
 
