@@ -108,6 +108,18 @@ Designed for a stock Baofeng UV-5R (or UV-82 that I used) and stock AIOC cable (
 - I personally soldered cables from the AIOC module to jack plugs to the radio (about 0.5m) to distance the AIOC from the radio as I read others had problems with the radio TX interfering with the AIOC module.
 - If you are getting random disconnects from Zello servers, it may be because the PI defaults to "Energy Efficient Ethernet (EEE)" which is a power saving feature that drops the ethernet, that can be disabled with a bash command, also you can set a crontab to ensure EEE is still disabled after a reboot.
 
+- **Preventing random Zello disconnects (Energy Efficient Ethernet):** Raspberry Pi OS enables Energy Efficient Ethernet (EEE) by default, which can cause brief network drops and disconnect the gateway from Zello. To disable it permanently:
+  1. Install `ethtool` and turn EEE off immediately (change `eth0` to `end0` if your Pi uses predictable interface names):
+     ```bash
+     sudo apt update && sudo apt install -y ethtool && sudo ethtool --set-eee eth0 eee off
+     ```
+  2. Persist the setting across reboots by opening root's crontab (`sudo crontab -e`) and adding this line at the bottom:
+     ```text
+     @reboot /sbin/ethtool --set-eee eth0 eee off
+     ```
+  *(Note: Alternatively, add `dtparam=eee=off` under `[all]` in `/boot/firmware/config.txt` and reboot. If your Pi 5 firmware reports `Operation not supported`, disable EEE/Green Ethernet on your router or switch instead.)*
+
+
 ## Support & Bug Reports: 
 Found a bug or need help? Please open an issue on the GitHub Issues page rather than contacting me directly. Note that this is a personal hobby project maintained in my spare time, so I am limited on free time to help.
 
