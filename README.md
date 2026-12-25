@@ -107,16 +107,17 @@ Designed for a stock Baofeng UV-5R (or UV-82 that I used) and stock AIOC cable (
 ## General notes:
 - I personally soldered cables from the AIOC module to jack plugs to the radio (about 0.5m) to distance the AIOC from the radio as I read others had problems with the radio TX interfering with the AIOC module.
 
-- **Preventing random Zello disconnects (Energy Efficient Ethernet):** Raspberry Pi OS enables Energy Efficient Ethernet (EEE) by default, which can cause brief network drops and disconnect the gateway from Zello. To disable it permanently:
-  1. Install `ethtool` and turn EEE off immediately (change `eth0` to `end0` if your Pi uses predictable interface names):
+- **Stop idle Zello drops (Energy Efficient Ethernet):** Raspberry Pi OS turns on Energy Efficient Ethernet (EEE) by default, which can sleep the port and break idle Zello sessions.
+  1. **Pi 5 / Recommended:** Add `dtparam=eee=off` beneath `[all]` in `/boot/firmware/config.txt`, then reboot:
      ```bash
-     sudo apt update && sudo apt install -y ethtool && sudo ethtool --set-eee eth0 eee off
+     echo "dtparam=eee=off" | sudo tee -a /boot/firmware/config.txt && sudo reboot
      ```
-  2. Persist the setting across reboots by opening root's crontab (`sudo crontab -e`) and adding this line at the bottom:
-     ```text
+  2. **Pi 4 / Fallback:** If `dtparam` does not apply, install `ethtool` and turn EEE off at boot via root cron (`sudo crontab -e`, swapping `eth0` for `end0` if needed):
+     ```bash
      @reboot /sbin/ethtool --set-eee eth0 eee off
      ```
-  *(Note: Alternatively, add `dtparam=eee=off` under `[all]` in `/boot/firmware/config.txt` and reboot. If your Pi 5 firmware reports `Operation not supported`, disable EEE/Green Ethernet on your router or switch instead.)*
+  3. **Router/Switch:** If drops continue, switch off EEE or Green Ethernet inside your router or switch settings.
+
 
 
 ## Support & Bug Reports: 
