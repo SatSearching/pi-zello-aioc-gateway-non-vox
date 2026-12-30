@@ -118,7 +118,7 @@ Designed for a stock Baofeng UV-5R (or UV-82 that I used) and stock AIOC cable (
      ```
   3. **Router/Switch:** If drops continue, switch off EEE or Green Ethernet inside your router or switch settings.
 
-- **Power / Charging Dock Warning (24/7 Gateways):** Do not leave the Baofeng sitting continuously in its drop-in charging cradle for 24/7 operation. Over time, constant float charging can trip the battery's internal BMS protection (causing the dock LED to flash red/green) or cause the dock's mains power adapter voltage to sag when PTT keys—resulting in the AIOC's green LED dimming/dropping out and failed transmissions. For permanent 24/7 use, replace the battery and cradle with a **12V Battery Eliminator** powered by a regulated **12V 2A+ DC power supply** (or put the charger dock on a smart-plug timer).
+- **Power / Charging Dock Warning (24/7 Gateways):** Do not leave the Baofeng sitting continuously in its drop-in charging cradle for 24/7 operation. Over time, constant float charging can trip the battery's internal BMS protection (causing the dock LED to flash red/green) or cause the dock's mains power adapter voltage to sag when PTT keys—resulting in the AIOC's green LED dimming/dropping out and failed transmissions. For permanent 24/7 use, replace the battery and cradle with a **12V Battery Eliminator** powered by a regulated quality mains hum-free **12V 3A+ DC power supply** (or put the charger dock on a smart-plug timer).
 
 
 ## Support & Bug Reports: 
